@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoX Unique Reroll Simulator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        h1 { color: #ff9800; text-align: center; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        select, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #fff;
+            font-size: 16px;
+        }
+        button {
+            background-color: #ff9800;
+            color: #1a1a1a;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #e68a00; }
+        #result {
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-size: 18px;
+            text-align: center;
+            display: none;
+        }
+        .success { background-color: #1b5e20; border: 1px solid #4caf50; color: #c8e6c9; }
+        .fail { background-color: #b71c1c; border: 1px solid #f44336; color: #ffcdd2; }
+        #history { margin-top: 30px; font-size: 14px; color: #aaa; }
+        #history h3 { color: #fff; border-bottom: 1px solid #444; padding-bottom: 5px; }
+        ul { list-style-type: none; padding: 0; }
+        li { padding: 6px 0; border-bottom: 1px dashed #333; }
+    </style>
+</head>
+<body>
+
+    <h1>Chambers of Xeric Reroll Sim</h1>
+    
+    <label for="uniqueSelect">Select Your Original Purple:</label>
+    <select id="uniqueSelect"></select>
+
+    <button onclick="reroll()">Reroll Item</button>
+
+    <div id="result"></div>
+
+    <div id="history">
+        <h3>Reroll History</h3>
+        <ul id="historyList"></ul>
+    </div>
+
+    <script>
+        const UNIQUES = {
+            "Dexterous prayer scroll": 20, "Arcane prayer scroll": 20, "Twisted buckler": 4,
+            "Dragon hunter crossbow": 4, "Dinh's bulwark": 3, "Ancestral hat": 3,
+            "Ancestral robe top": 3, "Ancestral robe bottom": 3, "Dragon claws": 3,
+            "Elder maul": 2, "Kodai insignia": 2, "Twisted bow": 2
+        };
+
+        const COMMON_DROPS = [
+            "Death rune", "Blood rune", "Soul rune", "Rune arrow", "Dragon arrow",
+            "Grimy ranarr weed", "Grimy toadflax", "Grimy irit leaf", "Grimy avantoe", 
+            "Grimy kwuarm", "Grimy snapdragon", "Grimy cadantine", "Grimy lantadyme", 
+            "Grimy dwarf weed", "Grimy torstol", "Silver ore", "Coal", "Gold ore", 
+            "Mithril ore", "Adamantite ore", "Runite ore", "Uncut sapphire", 
+            "Uncut emerald", "Uncut ruby", "Uncut diamond", "Lizardman fang", 
+            "Pure essence", "Saltpetre", "Teak plank", "Mahogany plank", 
+            "Dynamite", "Torn prayer scroll", "Dark relic"
+        ];
+
+        // Populate dropdown
+        const select = document.getElementById("uniqueSelect");
+        Object.keys(UNIQUES).forEach(item => {
+            let opt = document.createElement("option");
+            opt.value = item;
+            opt.innerHTML = item;
+            select.appendChild(opt);
+        });
+
+        function getRandomSample(arr, num) {
+            let shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, num);
+        }
+
+        function rollWeighted(pool) {
+            let totalWeight = Object.values(pool).reduce((a, b) => a + b, 0);
+            let roll = Math.random() * totalWeight;
+            let current = 0;
+            for (let [item, weight] of Object.entries(pool)) {
+                current += weight;
+                if (roll <= current) return item;
+            }
+        }
+
+        function reroll() {
+            const originalUnique = select.value;
+            const resultDiv = document.getElementById("result");
+            const historyList = document.getElementById("historyList");
+            resultDiv.style.display = "block";
+
+            let outcomeText = "";
+            
+            // 1/5 Roll (20% chance)
+            if (Math.random() < 0.20) {
+                let rerollPool = { ...UNIQUES };
+                delete rerollPool[originalUnique]; // Remove original item
+                
+                let newUnique = rollWeighted(rerollPool);
+                resultDiv.className = "success";
+                outcomeText = `✅ SUCCESS! New Purple: **${newUnique}**`;
+                resultDiv.innerHTML = outcomeText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            } else {
+                // 4/5 Roll -> 2 distinct common drops
+                let commons = getRandomSample(COMMON_DROPS, 2);
+                resultDiv.className = "fail";
+                outcomeText = `❌ FAILED! Common Loot: ${commons[0]} + ${commons[1]}`;
+                resultDiv.innerHTML = outcomeText;
+            }
+
+            // Append to history
+            let li = document.createElement("li");
+            li.innerHTML = `Rerolled <em>${originalUnique}</em> &rarr; ${resultDiv.innerHTML}`;
+            historyList.insertBefore(li, historyList.firstChild);
+        }
+    </script>
+</body>
+</html>
